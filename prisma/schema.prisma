@@ -1,0 +1,96 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  lastIp    String?
+
+  isBanned  Boolean   @default(false)
+  banUntil  DateTime?
+  banReason String?
+
+  documents  Document[]
+  revisions  Revision[]
+  bansIssued BannedIP[] @relation("BannedBy")
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  type      DocType  @default(WIKI)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creatorId String?
+  creator   User?   @relation(fields: [creatorId], references: [id])
+  creatorIp String
+
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
+  deletedReason String?
+
+  junkScore Float   @default(0)
+  isJunk    Boolean @default(false)
+
+  revisions Revision[]
+  person    Person?
+}
+
+model Revision {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id])
+  content    String
+  summary    String?
+  authorIp   String
+  authorId   String?
+  author     User?    @relation(fields: [authorId], references: [id])
+  createdAt  DateTime @default(now())
+  revNum     Int
+
+  @@unique([documentId, revNum])
+}
+
+model Person {
+  id          String   @id @default(cuid())
+  documentId  String   @unique
+  document    Document @relation(fields: [documentId], references: [id])
+  name        String
+  birthDate   String?
+  nationality String?
+  occupation  String?
+  bio         String?
+  imageUrl    String?
+}
+
+model BannedIP {
+  id          String    @id @default(cuid())
+  ipAddress   String    @unique
+  bannedAt    DateTime  @default(now())
+  bannedUntil DateTime?
+  reason      String
+  bannedById  String
+  bannedBy    User      @relation("BannedBy", fields: [bannedById], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum DocType {
+  WIKI
+  PERSON
+}
